@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -22,12 +21,11 @@ import {
   analyzeRoutes,
   extractApiError,
   fetchCorridorWeather,
-  fetchRouteDetail,
 } from '../services/api';
 import type {
   CorridorWeatherResponse,
   GeocodeCandidate,
-  RouteSearchDetail,
+  RouteAnalysis,
 } from '../types/routing';
 
 function defaultDepartureDateTime(): { date: string; time: string } {
@@ -40,9 +38,6 @@ function defaultDepartureDateTime(): { date: string; time: string } {
 }
 
 export const RoutePlannerPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const initialSearchId = searchParams.get('searchId');
-
   const defDt = useMemo(() => defaultDepartureDateTime(), []);
   const [origin, setOrigin] = useState('');
   const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -58,7 +53,7 @@ export const RoutePlannerPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [analysis, setAnalysis] = useState<RouteSearchDetail | null>(null);
+  const [analysis, setAnalysis] = useState<RouteAnalysis | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<number | null>(null);
 
   // Weather heatmap + 0-48h slider state
@@ -67,26 +62,6 @@ export const RoutePlannerPage: React.FC = () => {
   const [heatmapError, setHeatmapError] = useState<string | null>(null);
   const [offsetHours, setOffsetHours] = useState(0);
   const [showHeatmap, setShowHeatmap] = useState(true);
-
-  // Optionally load existing route search if ?searchId=... is passed
-  useEffect(() => {
-    if (!initialSearchId) return;
-    const idNum = Number(initialSearchId);
-    if (!Number.isFinite(idNum)) return;
-    setSubmitting(true);
-    fetchRouteDetail(idNum)
-      .then((res) => {
-        setAnalysis(res);
-        setOrigin(res.origin);
-        setDestination(res.destination);
-        setLoadWeight(String(res.load_weight));
-        setInterval(res.checkpoint_interval);
-        const rec = res.route_options.find((r) => r.is_recommended) || res.route_options[0];
-        if (rec) setSelectedRouteId(rec.id);
-      })
-      .catch((err) => setApiError(extractApiError(err)))
-      .finally(() => setSubmitting(false));
-  }, [initialSearchId]);
 
   const selectedRoute = useMemo(() => {
     if (!analysis) return null;
@@ -108,7 +83,11 @@ export const RoutePlannerPage: React.FC = () => {
     setHeatmapLoading(true);
     setHeatmapError(null);
     fetchCorridorWeather({
-      route_option_id: selectedRoute.id,
+      route_geometry: selectedRoute.geometry,
+      route_distance: selectedRoute.distance,
+      departure_datetime: analysis!.departure_datetime,
+      load_weight: analysis!.load_weight,
+      route_index: selectedRoute.route_index,
       demo_mode: analysis?.is_demo ?? demoMode,
     })
       .then((res) => {
@@ -125,7 +104,7 @@ export const RoutePlannerPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [selectedRoute?.id]);
+  }, [selectedRoute?.id, analysis, demoMode]);
 
   const originMapCoords = useMemo<[number, number]>(
     () => (analysis ? [analysis.origin_lat, analysis.origin_lng] : [0, 0]),
@@ -503,18 +482,11 @@ export const RoutePlannerPage: React.FC = () => {
                   )}
                 </div>
               </div>
-              <Link
-                to={`/routes/${analysis.id}`}
-                className="rounded-xl bg-navy text-white px-3.5 py-2 text-xs font-semibold hover:bg-navy-700 transition shrink-0"
-              >
-                Open Analytics Report
-              </Link>
             </div>
           )}
 
           {/* 3-Route Comparison Cards */}
           <RouteComparisonCards
-            searchId={analysis.id}
             routes={analysis.route_options}
             selectedRouteId={selectedRoute?.id ?? null}
             onSelectRoute={setSelectedRouteId}

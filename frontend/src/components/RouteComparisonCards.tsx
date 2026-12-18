@@ -1,8 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertOctagon,
-  ArrowRight,
   CheckCircle2,
   Clock,
   MapPin,
@@ -14,14 +12,12 @@ import { ROUTE_COLORS, formatDateTime, formatDuration } from '../utils/risk';
 import { RiskBadge } from './RiskBadge';
 
 interface RouteComparisonCardsProps {
-  searchId: number;
   routes: RouteOption[];
   selectedRouteId: number | null;
   onSelectRoute: (routeId: number) => void;
 }
 
 export const RouteComparisonCards: React.FC<RouteComparisonCardsProps> = ({
-  searchId,
   routes,
   selectedRouteId,
   onSelectRoute,
@@ -179,13 +175,6 @@ export const RouteComparisonCards: React.FC<RouteComparisonCardsProps> = ({
               >
                 {isSelected ? 'Selected on Map' : 'Inspect on Map'}
               </button>
-              <Link
-                to={`/routes/${searchId}?route=${route.route_index}`}
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-tealbrand-dark hover:text-tealbrand"
-              >
-                Full Details <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
             </div>
           </div>
         );

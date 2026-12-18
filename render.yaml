@@ -1,9 +1,3 @@
-databases:
-  - name: routeshield-db
-    plan: free
-    databaseName: truck_routing
-    user: routeshield
-
 services:
   - type: web
     name: routeshield-backend
@@ -20,12 +14,8 @@ services:
         generateValue: true
       - key: DJANGO_DEBUG
         value: "False"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: routeshield-db
-          property: connectionString
       - key: CORS_ALLOWED_ORIGINS
-        value: "https://your-frontend.vercel.app"
+        value: "https://spotter-a46h0627r-acme-84ff3.vercel.app"
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         value: "^https://.*\\.vercel\\.app$"
       - key: ROUTING_PROVIDER

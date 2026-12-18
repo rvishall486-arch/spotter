@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Activity,
-  History,
-  LayoutDashboard,
   Menu,
   Route,
   ShieldCheck,
@@ -14,9 +12,7 @@ import { fetchHealth } from '../services/api';
 import type { HealthResponse } from '../types/routing';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/planner', label: 'Route Planner & Map', icon: Route, end: false },
-  { to: '/history', label: 'Route History', icon: History, end: false },
+  { to: '/planner', label: 'Route Planner & Map', icon: Route, end: true },
 ];
 
 export const DashboardLayout: React.FC = () => {

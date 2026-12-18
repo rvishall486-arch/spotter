@@ -62,8 +62,7 @@ export interface RouteOption {
   checkpoints: WeatherCheckpoint[];
 }
 
-export interface RouteSearchDetail {
-  id: number;
+export interface RouteAnalysis {
   origin: string;
   origin_lat: number;
   origin_lng: number;
@@ -79,42 +78,7 @@ export interface RouteSearchDetail {
   no_safe_route: boolean;
   recommendation_summary: string;
   recommendation_warning: string;
-  created_at: string;
   route_options: RouteOption[];
-}
-
-export interface RouteOptionBrief {
-  id: number;
-  route_index: number;
-  route_name: string;
-  distance: number;
-  duration: number;
-  eta: string;
-  overall_risk: RiskLevel;
-  average_risk_score: number;
-  severe_risk_miles: number;
-  high_risk_miles: number;
-  no_travel_checkpoints: number;
-  recommendation_status: RecommendationStatus;
-  is_recommended: boolean;
-}
-
-export interface RouteSearchSummary {
-  id: number;
-  origin: string;
-  destination: string;
-  departure_datetime: string;
-  load_weight: number;
-  checkpoint_interval: number;
-  routing_provider: string;
-  weather_provider: string;
-  is_demo: boolean;
-  no_safe_route: boolean;
-  recommendation_summary: string;
-  recommendation_warning: string;
-  created_at: string;
-  recommended_route: RouteOptionBrief | null;
-  route_options: RouteOptionBrief[];
 }
 
 export interface AnalyzeRoutePayload {
@@ -162,7 +126,7 @@ export interface CorridorForecastFrame {
 }
 
 export interface CorridorWeatherResponse {
-  route_option_id: number | null;
+  route_index: number;
   departure_datetime: string;
   load_weight: number;
   weather_provider: string;
@@ -170,25 +134,8 @@ export interface CorridorWeatherResponse {
   frames: CorridorForecastFrame[];
 }
 
-export interface DashboardStats {
-  total_routes_analyzed: number;
-  recommended_routes: number;
-  routes_with_severe_weather: number;
-  no_travel_alerts: number;
-  average_trip_duration_minutes: number;
-  risk_distribution: Record<RiskLevel, number>;
-  weather_condition_summary: {
-    avg_wind_speed_mph: number;
-    avg_rain_in_hr: number;
-    avg_snow_in_hr: number;
-    top_conditions: { weather_condition: string; count: number }[];
-  };
-  recent_searches: RouteSearchSummary[];
-}
-
 export interface HealthResponse {
   status: string;
-  database: string;
   routing_provider: string;
   weather_provider: string;
   demo_mode_forced: boolean;

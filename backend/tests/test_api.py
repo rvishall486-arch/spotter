@@ -1,22 +1,20 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from django.test import override_settings
+from django.test import SimpleTestCase
 from rest_framework import status
-from rest_framework.test import APITestCase
-
-from routes.models import RouteOption, RouteSearch
+from rest_framework.test import APIClient
 
 
-@override_settings(
-    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
-)
-class RouteAPITests(APITestCase):
+class RouteAPITests(SimpleTestCase):
+    def setUp(self):
+        self.client = APIClient()
+
     def test_health_endpoint(self):
         resp = self.client.get("/api/health/")
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.json()["status"], "ok")
-        self.assertEqual(resp.json()["database"], "connected")
+        self.assertNotIn("database", resp.json())
 
     def test_analyze_validation_rejects_invalid_inputs(self):
         bad_payload = {
@@ -29,7 +27,7 @@ class RouteAPITests(APITestCase):
         resp = self.client.post("/api/routes/analyze/", bad_payload, format="json")
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_analyze_end_to_end_demo_mode_persists_and_returns_three_routes(self):
+    def test_analyze_end_to_end_demo_mode_returns_three_routes_without_persistence(self):
         dep = (datetime.now(timezone.utc) + timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
         payload = {
             "origin": "Chicago, IL",
@@ -40,32 +38,26 @@ class RouteAPITests(APITestCase):
             "demo_mode": True,
         }
         resp = self.client.post("/api/routes/analyze/", payload, format="json")
-        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
         data = resp.json()
 
         self.assertTrue(data["is_demo"])
         self.assertEqual(len(data["route_options"]), 3)
-        self.assertEqual(RouteSearch.objects.count(), 1)
-        self.assertEqual(RouteOption.objects.count(), 3)
+        self.assertNotIn("id", data)
+        self.assertTrue(data["route_options"][0]["checkpoints"])
 
-        # Verify history, detail, and stats endpoints
-        hist = self.client.get("/api/routes/history/")
-        self.assertEqual(hist.status_code, status.HTTP_200_OK)
-        self.assertEqual(hist.json()["count"], 1)
-
-        detail = self.client.get(f"/api/routes/{data['id']}/")
-        self.assertEqual(detail.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(detail.json()["route_options"]), 3)
-
-        stats = self.client.get("/api/routes/stats/")
-        self.assertEqual(stats.status_code, status.HTTP_200_OK)
-        self.assertEqual(stats.json()["total_routes_analyzed"], 1)
-
-        # Verify 0-48h weather corridor slider endpoint
-        first_option_id = data["route_options"][0]["id"]
+        # The heatmap uses request-scoped geometry instead of a stored route ID.
+        first_option = data["route_options"][0]
         wx_resp = self.client.post(
             "/api/routes/weather/",
-            {"route_option_id": first_option_id},
+            {
+                "route_geometry": first_option["geometry"],
+                "route_distance": first_option["distance"],
+                "departure_datetime": data["departure_datetime"],
+                "load_weight": data["load_weight"],
+                "route_index": first_option["route_index"],
+                "demo_mode": True,
+            },
             format="json",
         )
         self.assertEqual(wx_resp.status_code, status.HTTP_200_OK)
@@ -149,7 +141,7 @@ class RouteAPITests(APITestCase):
             },
             format="json",
         )
-        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
         data = resp.json()
         self.assertFalse(data["is_demo"])
 

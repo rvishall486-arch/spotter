@@ -26,8 +26,8 @@ A production-quality full-stack logistics application built with **React + TypeS
 - **Interactive Map & 0–48h Weather Heatmap**:
   - Distinct route polylines, origin/destination markers, risk-colored checkpoint pins with detailed popups, layer/route toggles, zoom/reset/fullscreen controls.
   - Corridor weather heatmap synchronized with route selection and a **0–48 hour forecast slider** (with Play/Pause sweep).
-- **Analytics & Route History**:
-  - Fleet Dashboard KPIs, checkpoint risk distribution charts, detailed route analytics (pie, intensity line, distance & travel time bar charts), and paginated route history persisted in SQLite/PostgreSQL.
+- **Request-Scoped Route Analysis**:
+  - Route comparisons, checkpoint risk details, interactive maps, and forecast heatmaps are generated on demand and are not saved between requests.
 
 ---
 
@@ -36,14 +36,14 @@ A production-quality full-stack logistics application built with **React + TypeS
 ```text
 ├── .env.example
 ├── .gitignore
-├── render.yaml           # Render Blueprint (deploys backend/ + PostgreSQL)
+├── render.yaml           # Render Blueprint (deploys the stateless backend)
 ├── README.md
 ├── backend/
 │   ├── .env.example      # Backend-only environment variables (Render / local)
-│   ├── build.sh          # Render build script (install, collectstatic, migrate)
+│   ├── build.sh          # Render build script (install and collectstatic)
 │   ├── Procfile          # Gunicorn web process entrypoint
 │   ├── config/           # Django settings, URLs, WSGI/ASGI
-│   ├── routes/           # Models, DRF serializers, API views, migrations
+│   ├── routes/           # DRF serializers and stateless API views
 │   ├── weather/          # Weather app module
 │   ├── risk/             # Risk app module
 │   ├── services/         # Business logic decoupled from views
@@ -63,7 +63,7 @@ A production-quality full-stack logistics application built with **React + TypeS
     ├── src/
     │   ├── components/   # Map, Heatmap Slider, Autocomplete, Cards, Table
     │   ├── layouts/      # Responsive Sidebar Dashboard Layout
-    │   ├── pages/        # Dashboard, Route Planner, Route Details, History
+    │   ├── pages/        # Route Planner
     │   ├── services/     # Axios API client & error extractor
     │   ├── hooks/        # Debounce hook
     │   ├── types/        # TypeScript domain types
@@ -97,12 +97,8 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
-python manage.py migrate
 python manage.py runserver 8000
 ```
-
-#### PostgreSQL Configuration (Optional / Production)
-Set `DATABASE_URL=postgresql://user:password@localhost:5432/truck_routing` or `DB_ENGINE=postgresql` with `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` in `.env`, then run `python manage.py migrate`.
 
 ### 3. Frontend Setup (React + Vite + TypeScript)
 ```bash
@@ -118,20 +114,16 @@ Open `http://localhost:5173`.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/health/` | Health check for backend, database, and configured providers |
+| `GET` | `/api/health/` | Health check for backend and configured providers |
 | `GET` | `/api/geocode/?q=...` | Location autocomplete suggestions (Nominatim or Demo catalog) |
-| `POST` | `/api/routes/analyze/` | Generates 3 routes, samples checkpoints, fetches ETA weather, computes risk & recommendation, persists to DB |
-| `POST` | `/api/routes/weather/` | Returns 0–48h corridor weather heatmap frames for a `route_option_id` or coordinate list |
-| `GET` | `/api/routes/history/` | Paginated list of saved route searches |
-| `GET` | `/api/routes/stats/` | Aggregated fleet KPIs, risk distribution, and weather summary |
-| `GET` | `/api/routes/<id>/` | Complete route search details, route options, and checkpoints |
-| `DELETE` | `/api/routes/<id>/` | Deletes a saved route search |
+| `POST` | `/api/routes/analyze/` | Generates 3 routes, samples checkpoints, fetches ETA weather, computes risk and recommendation, and returns the result without saving it |
+| `POST` | `/api/routes/weather/` | Returns 0–48h corridor weather heatmap frames from route geometry or supplied coordinates |
 
 ---
 
 ## Running Tests
 
-### Backend Tests (22 tests covering risk boundaries, load rules, checkpoints, recommendation, and API)
+### Backend Tests (25 tests covering risk boundaries, load rules, checkpoints, recommendation, and API)
 ```bash
 cd backend
 python manage.py test tests -v 2
@@ -150,11 +142,11 @@ npm run build
 
 1. **Backend on Render (`backend/` + `render.yaml`)**:
    - Deploy using the root [render.yaml](render.yaml) Blueprint, or create a Python **Web Service** with **Root Directory** set to `backend`:
-     - **Build Command:** `bash build.sh` (installs `requirements.txt`, runs `collectstatic --no-input`, runs `migrate --no-input`)
+    - **Build Command:** `bash build.sh` (installs `requirements.txt` and runs `collectstatic --no-input`)
      - **Start Command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120` (also defined in `backend/Procfile`)
      - **Health Check Path:** `/api/health/`
    - Configure environment variables (see `backend/.env.example`):
-     - `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY`, `DATABASE_URL` (Render PostgreSQL)
+    - `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY`
      - `CORS_ALLOWED_ORIGINS=https://your-frontend.vercel.app`
      - Optional: `CORS_ALLOWED_ORIGIN_REGEXES=^https://.*\.vercel\.app$` for Vercel preview URLs
      - Optional API keys: `ORS_API_KEY`, `OPENWEATHER_API_KEY`

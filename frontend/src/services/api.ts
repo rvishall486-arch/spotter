@@ -2,11 +2,9 @@ import axios from 'axios';
 import type {
   AnalyzeRoutePayload,
   CorridorWeatherResponse,
-  DashboardStats,
   GeocodeCandidate,
   HealthResponse,
-  RouteSearchDetail,
-  RouteSearchSummary,
+  RouteAnalysis,
 } from '../types/routing';
 
 const API_BASE_URL =
@@ -65,44 +63,24 @@ export async function autocompleteLocation(
 
 export async function analyzeRoutes(
   payload: AnalyzeRoutePayload
-): Promise<RouteSearchDetail> {
-  const { data } = await api.post<RouteSearchDetail>('/routes/analyze/', payload, {
+): Promise<RouteAnalysis> {
+  const { data } = await api.post<RouteAnalysis>('/routes/analyze/', payload, {
     timeout: 120000,
   });
   return data;
 }
 
 export async function fetchCorridorWeather(params: {
-  route_option_id: number;
+  route_geometry: [number, number][];
+  route_distance: number;
+  departure_datetime: string;
+  load_weight: number;
+  route_index: number;
   offset_hours?: number;
   demo_mode?: boolean;
 }): Promise<CorridorWeatherResponse> {
   const { data } = await api.post<CorridorWeatherResponse>('/routes/weather/', params, {
     timeout: 120000,
   });
-  return data;
-}
-
-export async function fetchRouteHistory(page = 1): Promise<{
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: RouteSearchSummary[];
-}> {
-  const { data } = await api.get('/routes/history/', { params: { page } });
-  return data;
-}
-
-export async function fetchRouteDetail(id: number): Promise<RouteSearchDetail> {
-  const { data } = await api.get<RouteSearchDetail>(`/routes/${id}/`);
-  return data;
-}
-
-export async function deleteRouteSearch(id: number): Promise<void> {
-  await api.delete(`/routes/${id}/`);
-}
-
-export async function fetchDashboardStats(): Promise<DashboardStats> {
-  const { data } = await api.get<DashboardStats>('/routes/stats/');
   return data;
 }

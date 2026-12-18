@@ -4,8 +4,5 @@ django-cors-headers>=4.4,<4.8
 python-dotenv>=1.0,<1.2
 requests>=2.32,<2.33
 truststore>=0.10,<0.11
-psycopg2-binary>=2.9.9; python_version < "3.13"
-psycopg[binary]>=3.2; python_version >= "3.13"
-dj-database-url>=2.2,<2.4
 gunicorn>=23.0,<24.0
 whitenoise>=6.8,<6.10
